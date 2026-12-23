@@ -22,6 +22,8 @@ export const config = {
   cookieSecure: (process.env.COOKIE_SECURE || "true") === "true",
 
   maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES || 26214400),
+  // Camera raw files are much larger than other images.
+  maxDngBytes: Number(process.env.MAX_DNG_BYTES || 104857600),
   // Max files accepted in a single bulk upload request.
   maxUploadFiles: Number(process.env.MAX_UPLOAD_FILES || 50),
   // Bound both simultaneous decodes and image dimensions on the small VM.

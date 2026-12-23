@@ -189,7 +189,7 @@ export function thumbnailRecords(id) {
 
 export function thumbnailsFor(img) {
   return thumbnailRecords(img.id)
-    .filter((thumb) => thumb.version === THUMBNAIL_VERSION)
+    .filter((thumb) => thumb.size !== PREVIEW_SIZE && thumb.version === THUMBNAIL_VERSION)
     .map((thumb) => ({
       url: img.visibility === "private"
         ? `/i/private/${img.id}/thumbnail/${thumb.size}`
@@ -199,8 +199,29 @@ export function thumbnailsFor(img) {
     }));
 }
 
+// Full-size JPEG preview for formats browsers can't show (DNG). It shares the
+// thumbnail table (size 0) so deletes and visibility moves cover it too.
+export const PREVIEW_SIZE = 0;
+
+export function storePreview(img, { data, info }) {
+  const storedPath = path.posix.join(path.posix.dirname(img.stored_path), `${img.id}.preview.jpg`);
+  fs.writeFileSync(path.join(rootFor(img.visibility), storedPath), data);
+  db.prepare(`INSERT INTO image_thumbnails (image_id, size, version, stored_path, width, height)
+    VALUES (?, ?, ?, ?, ?, ?)`).run(img.id, PREVIEW_SIZE, THUMBNAIL_VERSION, storedPath, info.width, info.height);
+}
+
+export function previewRecord(id) {
+  return thumbnailRecords(id).find((record) => record.size === PREVIEW_SIZE) || null;
+}
+
+export function previewUrlFor(img) {
+  const preview = previewRecord(img.id);
+  if (!preview) return null;
+  return img.visibility === "private" ? `/i/private/${img.id}/preview` : `/i/public/${preview.stored_path}`;
+}
+
 export function imageResponse(img) {
-  return { ...img, url: publicUrlFor(img), thumbnails: thumbnailsFor(img) };
+  return { ...img, preview_url: previewUrlFor(img), url: publicUrlFor(img), thumbnails: thumbnailsFor(img) };
 }
 
 export function hasCurrentThumbnails(img) {
@@ -246,7 +267,8 @@ async function generateThumbnails(id) {
   let img = getImage(id);
   if (!img) return [];
   if (hasCurrentThumbnails(img)) return thumbnailsFor(img);
-  const input = path.join(rootFor(img.visibility), img.stored_path);
+  const source = previewRecord(id) || img;
+  const input = path.join(rootFor(img.visibility), source.stored_path);
   const generated = [];
   for (const size of THUMBNAIL_SIZES) {
     // One still frame for animated GIF/WebP. rotate() applies EXIF orientation;
@@ -268,7 +290,7 @@ async function generateThumbnails(id) {
     img = getImage(id);
     if (!img) return [];
     const root = rootFor(img.visibility);
-    const previous = thumbnailRecords(id);
+    const previous = thumbnailRecords(id).filter((record) => record.size !== PREVIEW_SIZE);
     const written = [];
     try {
       for (const thumb of generated) {

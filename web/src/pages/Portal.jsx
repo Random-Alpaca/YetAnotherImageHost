@@ -357,7 +357,7 @@ function Library({ galleryKey }) {
           <option value="public">Public (direct link)</option>
         </select>
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => uploadFiles(e.target.files)}
-               accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif,.heic,.heif" />
+               accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif,.heic,.heif,image/x-adobe-dng,.dng" />
       </div>
 
       {selected.size > 0 && (

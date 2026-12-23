@@ -74,7 +74,7 @@ export function Viewer({ images, index, onStep, onClose, actions }) {
         </div>
         <div className="viewer-stage">
           <button className="icon-button" onClick={() => onStep(-1)} aria-label="Previous photo"><Icon name="left" /></button>
-          <img src={image.url} alt={name} />
+          <img src={image.preview_url || image.url} alt={name} />
           <button className="icon-button" onClick={() => onStep(1)} aria-label="Next photo"><Icon name="right" /></button>
         </div>
         <div className="viewer-footer">

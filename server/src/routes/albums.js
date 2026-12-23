@@ -38,6 +38,7 @@ router.get("/:slug", album, (req, res) => {
     images: page.images.map((img) => ({
       id: img.id,
       url: img.url,
+      preview_url: img.preview_url,
       original_name: img.original_name,
       created_at: img.created_at,
       thumbnails: img.thumbnails,

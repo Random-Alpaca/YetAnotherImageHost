@@ -8,12 +8,14 @@
 // (no files at all).
 //
 // HEIC/HEIF files are automatically converted to JPEG before storage.
+// DNG originals are kept as-is, with a JPEG preview stored beside them.
 import { Router } from "express";
 import multer from "multer";
 import convert from "heic-convert";
 import { requireAuth } from "../auth.js";
 import { config } from "../config.js";
-import { sniffImage, storeImage, getImage, publicUrlFor, ensureThumbnails, thumbnailsFor } from "../images.js";
+import { sniffImage, storeImage, getImage, publicUrlFor, ensureThumbnails, thumbnailsFor, storePreview, previewUrlFor, deleteImage } from "../images.js";
+import { parseDng, renderDngPreview } from "../dng.js";
 import { getOrCreateByName, getFolder, canAccessFolder } from "../folders.js";
 
 const router = Router();
@@ -29,7 +31,7 @@ function isHeic(buf) {
 // Buffer in memory so we can sniff magic bytes before committing to disk.
 export const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: config.maxUploadBytes, files: config.maxUploadFiles },
+  limits: { fileSize: Math.max(config.maxUploadBytes, config.maxDngBytes), files: config.maxUploadFiles },
 });
 
 // Validate, convert, and store a batch. Never throws for a single bad file —
@@ -49,9 +51,20 @@ export async function processFiles(files, { uploadedBy, visibility, folderId }) 
       }
     }
 
-    const sniffed = sniffImage(buffer);
+    const dng = parseDng(buffer);
+    const isDng = !!dng?.isDng;
+    if (buffer.length > (isDng ? config.maxDngBytes : config.maxUploadBytes)) {
+      return { name: file.originalname, ok: false, error: "File too large" };
+    }
+    let preview = null;
+    if (isDng) {
+      preview = await renderDngPreview(dng, config.thumbnailMaxPixels);
+      if (!preview) return { name: file.originalname, ok: false, error: "this DNG has no usable JPEG preview" };
+    }
+
+    const sniffed = isDng ? { mime: "image/x-adobe-dng", ext: "dng" } : sniffImage(buffer);
     if (!sniffed) {
-      return { name: file.originalname, ok: false, error: "unsupported or invalid image (jpeg/png/gif/webp only)" };
+      return { name: file.originalname, ok: false, error: "unsupported or invalid image (jpeg/png/gif/webp/heic/dng only)" };
     }
 
     const img = storeImage({
@@ -63,6 +76,15 @@ export async function processFiles(files, { uploadedBy, visibility, folderId }) 
       ext: sniffed.ext,
       folderId,
     });
+    if (preview) {
+      try {
+        storePreview(img, preview);
+      } catch (err) {
+        deleteImage(img.id);
+        console.warn(`Preview write failed for ${img.id}: ${err.message}`);
+        return { name: file.originalname, ok: false, error: "could not save the preview" };
+      }
+    }
     try {
       await ensureThumbnails(img.id);
     } catch (err) {
@@ -76,7 +98,7 @@ export async function processFiles(files, { uploadedBy, visibility, folderId }) 
     if (!current) {
       return { name: file.originalname, ok: false, error: "image was deleted during upload" };
     }
-    return { name: file.originalname, ok: true, id: current.id, visibility: current.visibility, url: publicUrlFor(current), folder_id: current.folder_id, thumbnails: thumbnailsFor(current) };
+    return { name: file.originalname, ok: true, id: current.id, visibility: current.visibility, url: publicUrlFor(current), preview_url: previewUrlFor(current), folder_id: current.folder_id, thumbnails: thumbnailsFor(current) };
   }));
 }
 
