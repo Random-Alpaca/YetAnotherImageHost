@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon.jsx";
 import GalleryThumbnail from "./GalleryThumbnail.jsx";
 
@@ -7,6 +7,25 @@ export const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2);
 
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+// Shows the result on the button itself: a page toast is hidden behind modal
+// dialogs such as the full-screen viewer.
+export function CopyButton({ text, label, className, iconOnlyOnMobile = false }) {
+  const [state, setState] = useState(null);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    clearTimeout(timer.current);
+    setState((await copyText(text())) ? "Copied!" : "Copy failed");
+    timer.current = setTimeout(() => setState(null), 2000);
+  };
+  return (
+    <button className={className} onClick={copy} aria-label={state || label}>
+      <Icon name={state === "Copied!" ? "check" : "copy"} />
+      <span className={iconOnlyOnMobile ? "lbl" : undefined} aria-live="polite">{state || label}</span>
+    </button>
+  );
 }
 
 // One tile. `onSelect` is passed only where selection is possible (owner/admin).
