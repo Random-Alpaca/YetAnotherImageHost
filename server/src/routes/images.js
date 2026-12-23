@@ -15,6 +15,8 @@ import {
   publicUrlFor,
   parsePagination,
   thumbnailsFor,
+  previewUrlFor,
+  previewRecord,
   thumbnailRecords,
   THUMBNAIL_VERSION,
   THUMBNAIL_SIZES,
@@ -58,7 +60,7 @@ router.patch("/:id/visibility", requireAuth, (req, res) => {
   }
 
   const updated = setVisibility(img, visibility);
-  res.json({ id: updated.id, visibility: updated.visibility, url: publicUrlFor(updated), thumbnails: thumbnailsFor(updated) });
+  res.json({ id: updated.id, visibility: updated.visibility, url: publicUrlFor(updated), preview_url: previewUrlFor(updated), thumbnails: thumbnailsFor(updated) });
 });
 
 // PATCH /api/images/:id — owner-or-admin; update folder_id.
@@ -150,7 +152,7 @@ function deliverPrivate(req, res, thumbnailSize = null) {
       record.size === thumbnailSize && record.version === THUMBNAIL_VERSION);
     if (!thumb) return res.status(404).json({ error: "not found" });
     storedPath = thumb.stored_path;
-    mime = "image/webp";
+    mime = thumbnailSize === 0 ? "image/jpeg" : "image/webp";
   }
   res.setHeader("X-Content-Type-Options", "nosniff");
 
@@ -167,6 +169,8 @@ function deliverPrivate(req, res, thumbnailSize = null) {
 }
 
 privateRouter.get("/private/:id", optionalAuth, (req, res) => deliverPrivate(req, res));
+
+privateRouter.get("/private/:id/preview", optionalAuth, (req, res) => deliverPrivate(req, res, 0));
 
 privateRouter.get("/private/:id/thumbnail/:size", optionalAuth, (req, res) => {
   const size = THUMBNAIL_SIZES.find((size) => String(size) === req.params.size);

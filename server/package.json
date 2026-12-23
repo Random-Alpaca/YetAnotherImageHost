@@ -10,7 +10,7 @@
     "dev": "node --env-file=.env --watch src/index.js",
     "create-user": "node --env-file=.env scripts/create-user.js",
     "backfill-thumbnails": "node --env-file=.env scripts/backfill-thumbnails.js",
-    "test": "node scripts/check-access.js && node scripts/check-thumbnails.js"
+    "test": "node scripts/check-access.js && node scripts/check-thumbnails.js && node scripts/check-dng.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",

@@ -170,6 +170,8 @@ deploy/   nginx.conf, systemd unit, DEPLOY.md
   stored only as their SHA-256 hash.
 - Uploads validated by magic bytes (not extension), size-capped, stored under
   opaque ids in `YYYY/` subdirs. HEIC/HEIF is transcoded to JPEG on upload.
+  DNG originals are kept untouched (up to `MAX_DNG_BYTES`, 100 MB) and shown
+  through their embedded JPEG preview.
 - Sessions are server-side rows (instantly revocable — revoking an account drops
   its live sessions), behind signed `httpOnly`/`Secure`/`SameSite=Lax` cookies.
 - Image and folder mutations are owner-or-admin; listing/revoking accounts is

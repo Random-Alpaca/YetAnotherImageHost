@@ -89,11 +89,11 @@ function AlbumContent({ slug }) {
             <span><Icon name="upload" /></span>
             <span>
               <strong>{uploading ? "Uploading…" : "Add photos"}</strong>
-              <small>Drop files here or choose images · PNG, JPG, GIF, WebP, HEIC</small>
+              <small>Drop files here or choose images · PNG, JPG, GIF, WebP, HEIC, DNG</small>
             </span>
           </button>
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => uploadFiles(e.target.files)}
-                 accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif,.heic,.heif" />
+                 accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif,.heic,.heif,image/x-adobe-dng,.dng" />
         </div>
       )}
 

@@ -29,7 +29,7 @@ export default function GalleryThumbnail({ image }) {
   return (
     <img
       ref={element}
-      src={loading ? (usePreviews ? previews[0].url : image.url) : undefined}
+      src={loading ? (usePreviews ? previews[0].url : image.preview_url || image.url) : undefined}
       srcSet={loading && usePreviews ? previews.map((preview) => `${preview.url} ${preview.width}w`).join(", ") : undefined}
       sizes={usePreviews ? sizes : undefined}
       alt={image.original_name || image.id}
