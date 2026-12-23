@@ -6,7 +6,7 @@ import Icon from "../Icon.jsx";
 import { Modal } from "../Chrome.jsx";
 import UploadProgress from "../UploadProgress.jsx";
 import ShareDialog from "../ShareDialog.jsx";
-import { LoadMore, PhotoCard, Viewer, absUrl, copyText } from "../Photos.jsx";
+import { LoadMore, PhotoCard, Viewer, absUrl, CopyButton } from "../Photos.jsx";
 import usePagedGallery from "../usePagedGallery.js";
 
 // "none" = unfiled (library root), "all" = every image the user may see.
@@ -159,9 +159,6 @@ function Library({ galleryKey }) {
     }
   }
 
-  async function onCopy(url) {
-    toast((await copyText(url)) ? "Link copied" : "Clipboard is unavailable");
-  }
 
   // --- Single-image actions (viewer) ---
   async function onToggleVisibility(img) {
@@ -283,11 +280,11 @@ function Library({ galleryKey }) {
         <section className="results">
           <div className="section-line">
             <h2>Uploaded {plural(okResults.length, "image")}</h2>
-            {okResults.length > 1 && <button onClick={() => onCopy(okResults.map((r) => absUrl(r.url)).join("\n"))}>Copy all links</button>}
+            {okResults.length > 1 && <CopyButton label="Copy all links" text={() => okResults.map((r) => absUrl(r.url)).join("\n")} />}
           </div>
           {okResults.map((r) => (
             <div key={r.id} className="file-row">
-              <button className="btn" onClick={() => onCopy(absUrl(r.url))}><Icon name="copy" />Copy</button>
+              <CopyButton className="btn" label="Copy" text={() => absUrl(r.url)} />
               <a href={r.url} target="_blank" rel="noreferrer">{absUrl(r.url)}</a>
             </div>
           ))}
@@ -367,7 +364,7 @@ function Library({ galleryKey }) {
           <span className="divider" />
           <button aria-label="Select all" data-hide-mobile onClick={() => setSelected(new Set(images.filter((i) => i.can_modify).map((i) => i.id)))}><Icon name="check" /><span className="lbl">Select all</span></button>
           <button aria-label="Move" onClick={() => setDialog("move")} disabled={bulkBusy}><Icon name="move" /><span className="lbl">Move</span></button>
-          <button aria-label="Get all links" onClick={() => onCopy(images.filter((i) => selected.has(i.id)).map((i) => absUrl(i.url)).join("\n"))}><Icon name="copy" /><span className="lbl">Get all links</span></button>
+          <CopyButton label="Get all links" iconOnlyOnMobile text={() => images.filter((i) => selected.has(i.id)).map((i) => absUrl(i.url)).join("\n")} />
           <button aria-label="Make public" onClick={() => bulk("public")} disabled={bulkBusy}><Icon name="globe" /><span className="lbl">Make public</span></button>
           <button aria-label="Make private" onClick={() => bulk("private")} disabled={bulkBusy}><Icon name="lock" /><span className="lbl">Make private</span></button>
           <button aria-label="Delete" onClick={onBulkDelete} disabled={bulkBusy}><Icon name="trash" /><span className="lbl">Delete</span></button>
@@ -422,7 +419,7 @@ function Library({ galleryKey }) {
           onStep={(n) => setViewerIndex((i) => (i === null ? i : (i + n + shown.length) % shown.length))}
           actions={(img) => (
             <>
-              <button className="btn" onClick={() => onCopy(absUrl(img.url))}><Icon name="copy" />Copy link</button>
+              <CopyButton className="btn" label="Copy link" text={() => absUrl(img.url)} />
               {img.can_modify && (
                 <>
                   <button className="btn" onClick={() => onToggleVisibility(img)}>
